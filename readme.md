@@ -27,6 +27,13 @@ Tested with:
 - Seeed Studio XIAO ESP32S3
 - SSD1306 128x64 OLED I2C
 
+## Pictures
+
+![Demo 1](demo_files/demo1.jpeg)
+
+![Demo 2](demo_files/demo2.jpeg)
+
+
 ---
 
 ## Pinout
