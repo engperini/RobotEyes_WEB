@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RobotEyes Config</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="title">RobotEyes WEB</div>
+        <div class="subtitle">FastAPI + Canvas 2D · all RoboEyes functions exposed</div>
+      </div>
+      <div class="status-block">
+        <div id="status" class="status">connecting...</div>
+        <div id="mode" class="mode">manual control</div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="viewer card">
+        <canvas id="eyes" width="128" height="64"></canvas>
+        <div class="hint">Abra este endereço no navegador do Pi para ver a janela local no desktop.</div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card">
+          <div class="card-title">Engine state</div>
+          <pre id="state" class="state-json">loading...</pre>
+        </section>
+
+        <section class="card">
+          <div class="card-title">All functions</div>
+          <div id="controls" class="controls"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
