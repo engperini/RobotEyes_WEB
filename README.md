@@ -381,4 +381,3 @@ Use the disable command above, or simply close the browser if you started it man
 - Canvas 2D is used for rendering.
 - The backend streams live state over WebSocket at `/ws`.
 - The project is designed to run locally on the Raspberry Pi display.
-- The repo also keeps the ESP-IDF source refactor files for reference.
