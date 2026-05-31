@@ -1,13 +1,14 @@
 # RobotEyes WEB
 
-RobotEyes WEB is a Raspberry Pi-friendly version of the RobotEyes project that shows the eyes in a browser using a FastAPI backend and a Canvas 2D frontend.
+RobotEyes WEB is the browser-based version of RobotEyes for Raspberry Pi.
+It uses a FastAPI backend, a Canvas 2D frontend, and Chromium kiosk/fullscreen mode.
 
-The idea is simple:
-- keep the eye engine and behaviors
-- expose the state and commands over HTTP/WebSocket
-- render the eyes in Chromium fullscreen on the Raspberry Pi desktop
+Use this repo when you want:
+- the eyes shown on a Raspberry Pi desktop or kiosk screen
+- live control through HTTP/WebSocket
+- a web UI for configuration and remote interaction
 
-This repo is meant to be easy to use after cloning, even for someone who just wants the eyes to appear on the Pi screen.
+If you need the standalone ESP32/OLED firmware instead, use `RobotEyes_ESP-IDF`.
 
 ## What this project does
 
