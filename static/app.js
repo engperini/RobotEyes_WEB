@@ -58,6 +58,70 @@ function draw(state) {
   ctx.translate(ox, oy);
   ctx.scale(scale, scale);
 
+  const areaX = state.movement_area_x ?? 0;
+  const areaY = state.movement_area_y ?? 0;
+  const areaW = state.movement_area_w ?? state.width;
+  const areaH = state.movement_area_h ?? state.height;
+
+  const headX = state.head_area_x ?? 0;
+  const headY = state.head_area_y ?? 0;
+  const headW = state.head_area_w ?? state.width;
+  const headH = state.head_area_h ?? state.height;
+  const mouthX = state.mouth_space_x ?? 0;
+  const mouthY = state.mouth_space_y ?? 0;
+  const mouthW = state.mouth_space_w ?? 0;
+  const mouthH = state.mouth_space_h ?? 0;
+  const noseX = state.nose_area_x ?? 0;
+  const noseY = state.nose_area_y ?? 0;
+  const noseW = state.nose_area_w ?? 0;
+  const noseH = state.nose_area_h ?? 0;
+  const headVisible = state.head_area_visible !== false;
+  const noseVisible = state.nose_area_visible !== false;
+  const mouthVisible = state.mouth_space_visible !== false;
+
+  if (headVisible) {
+    ctx.save();
+    ctx.strokeStyle = state.head_area_color || 'rgba(0, 255, 0, 0.85)';
+    ctx.fillStyle = state.head_area_color || 'rgba(0, 255, 0, 0.85)';
+    ctx.globalAlpha = 0.08;
+    ctx.fillRect(headX, headY, headW, headH);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = Math.max(1, (Number.isFinite(state.head_area_thickness) ? state.head_area_thickness : 1) / scale);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.strokeRect(headX + ctx.lineWidth / 2, headY + ctx.lineWidth / 2, Math.max(0, headW - ctx.lineWidth), Math.max(0, headH - ctx.lineWidth));
+    ctx.restore();
+  }
+
+  if (noseVisible) {
+    ctx.save();
+    ctx.strokeStyle = state.nose_area_color || state.head_area_color || 'rgba(0, 255, 0, 0.85)';
+    ctx.fillStyle = '#000';
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(noseX, noseY, noseW, noseH);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = Math.max(1, (Number.isFinite(state.nose_area_thickness) ? state.nose_area_thickness : 1) / scale);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.strokeRect(noseX + ctx.lineWidth / 2, noseY + ctx.lineWidth / 2, Math.max(0, noseW - ctx.lineWidth), Math.max(0, noseH - ctx.lineWidth));
+    ctx.restore();
+  }
+
+  if (mouthVisible) {
+    ctx.save();
+    ctx.strokeStyle = state.mouth_space_color || state.head_area_color || 'rgba(0, 255, 0, 0.85)';
+    ctx.fillStyle = '#000';
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(mouthX, mouthY, mouthW, mouthH);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = Math.max(1, (Number.isFinite(state.mouth_space_thickness) ? state.mouth_space_thickness : 1) / scale);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.strokeRect(mouthX + ctx.lineWidth / 2, mouthY + ctx.lineWidth / 2, Math.max(0, mouthW - ctx.lineWidth), Math.max(0, mouthH - ctx.lineWidth));
+    ctx.restore();
+  }
+
+
   const lx = state.draw_eyeL_x;
   const ly = state.draw_eyeL_y;
   const rx = state.draw_eyeR_x;
@@ -97,6 +161,29 @@ function draw(state) {
   if (state.sweat) {
     fillRoundRect(8, 6, 4, 9, 2, '#fff');
     fillRoundRect(116, 7, 4, 8, 2, '#fff');
+  }
+
+  if (state.movement_area_visible !== false) {
+    ctx.save();
+    ctx.strokeStyle = state.movement_area_color || 'rgba(0, 255, 0, 0.75)';
+    const areaThickness = Number.isFinite(state.movement_area_thickness)
+      ? state.movement_area_thickness
+      : 1;
+    const strokeWidth = Math.max(1, areaThickness / scale);
+    const halfStroke = strokeWidth / 2;
+    const borderX = areaX + halfStroke;
+    const borderY = areaY + halfStroke;
+    const borderW = Math.max(0, areaW - strokeWidth);
+    const borderH = Math.max(0, areaH - strokeWidth);
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = state.movement_area_color || 'rgba(0, 255, 0, 0.75)';
+    ctx.fillRect(areaX, areaY, areaW, areaH);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = strokeWidth;
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.strokeRect(borderX, borderY, borderW, borderH);
+    ctx.restore();
   }
 
   ctx.restore();
@@ -177,6 +264,135 @@ function renderField(param, value) {
   return { wrapper: row, input, getValue: () => Number(input.value) };
 }
 
+function currentMoodValue(state) {
+  if (state.tired) return 1;
+  if (state.angry) return 2;
+  if (state.happy) return 3;
+  return 0;
+}
+
+function currentValueForField(fnName, param, state) {
+  if (!state) return undefined;
+
+  const mapping = {
+    set_width: {
+      left: state.eyeL_w,
+      right: state.eyeR_w,
+    },
+    set_height: {
+      left: state.eyeL_h,
+      right: state.eyeR_h,
+    },
+    set_border_radius: {
+      left: state.eyeL_r,
+      right: state.eyeR_r,
+    },
+    set_space_between: {
+      space: state.space,
+    },
+    set_head_area: {
+      width: state.head_area_w,
+      height: state.head_area_h,
+    },
+    set_movement_area: {
+      width: state.movement_area_w,
+      height: state.movement_area_h,
+    },
+    set_nose_area: {
+      width: state.nose_area_w,
+      height: state.nose_area_h,
+    },
+    set_movement_area_style: {
+      thickness: state.movement_area_thickness,
+      visible: state.movement_area_visible,
+    },
+    set_head_area_style: {
+      color: state.head_area_color,
+      thickness: state.head_area_thickness,
+      visible: state.head_area_visible,
+    },
+    set_mouth_space_style: {
+      thickness: state.mouth_space_thickness,
+      visible: state.mouth_space_visible,
+    },
+    set_nose_area_style: {
+      thickness: state.nose_area_thickness,
+      visible: state.nose_area_visible,
+    },
+    set_eye_color: {
+      color: state.eye_color,
+    },
+    set_mood: {
+      mood: currentMoodValue(state),
+    },
+    set_curiosity: {
+      on: state.curious,
+    },
+    set_cyclops: {
+      on: state.cyclops,
+    },
+    set_autoblinker: {
+      on: state.autoblinker,
+      interval_s: Math.round((state.blink_interval_ms ?? 0) / 1000),
+      variation_s: Math.round((state.blink_variation_ms ?? 0) / 1000),
+    },
+    set_idle_mode: {
+      on: state.idle,
+      interval_s: Math.round((state.idle_interval_ms ?? 0) / 1000),
+      variation_s: Math.round((state.idle_variation_ms ?? 0) / 1000),
+    },
+    set_h_flicker: {
+      on: state.h_flicker,
+      amp: state.h_flicker_amp,
+    },
+    set_v_flicker: {
+      on: state.v_flicker,
+      amp: state.v_flicker_amp,
+    },
+    set_sweat: {
+      on: state.sweat,
+    },
+    close: {
+      left: true,
+      right: true,
+    },
+    open: {
+      left: true,
+      right: true,
+    },
+    blink: {
+      left: true,
+      right: true,
+    },
+    set_left_size: {
+      w: state.eyeL_w,
+      h: state.eyeL_h,
+    },
+    set_right_size: {
+      w: state.eyeR_w,
+      h: state.eyeR_h,
+    },
+    set_left_position: {
+      x: state.eyeL_x,
+      y: state.eyeL_y,
+    },
+    set_right_position: {
+      x: state.eyeR_x,
+      y: state.eyeR_y,
+    },
+    set_mouth_space: {
+      width: state.mouth_space_w,
+      height: state.mouth_space_h,
+    },
+    set_nose_area: {
+      width: state.nose_area_w,
+      height: state.nose_area_h,
+    },
+  };
+
+  return mapping[fnName]?.[param.name];
+}
+
 async function callFunction(name, args = [], kwargs = {}) {
   const response = await fetch('/api/call', {
     method: 'POST',
@@ -190,7 +406,7 @@ async function callFunction(name, args = [], kwargs = {}) {
   return data;
 }
 
-function makeControlCard(fn) {
+function makeControlCard(fn, state) {
   const card = document.createElement('div');
   card.className = 'control-card';
 
@@ -209,7 +425,7 @@ function makeControlCard(fn) {
 
   const fields = [];
   for (const param of fn.params || []) {
-    const field = renderField(param);
+    const field = renderField(param, currentValueForField(fn.name, param, state));
     fields.push(field);
     form.appendChild(field.wrapper);
   }
@@ -237,6 +453,7 @@ function makeControlCard(fn) {
 function renderControls(meta) {
   if (!controlsEl) return;
   controlsEl.innerHTML = '';
+  const state = meta.state || {};
   const groups = new Map();
   for (const fn of meta.functions) {
     const group = fn.group || 'misc';
@@ -261,7 +478,7 @@ function renderControls(meta) {
       btn.textContent = fn.label || fn.name;
       btn.addEventListener('click', async () => {
         try {
-          const args = (fn.params || []).map((param) => param.default);
+          const args = (fn.params || []).map((param) => currentValueForField(fn.name, param, state) ?? param.default);
           await callFunction(fn.name, args);
         } catch (error) {
           console.error(error);
@@ -281,7 +498,7 @@ function renderControls(meta) {
   fullListCard.appendChild(title);
 
   for (const fn of meta.functions) {
-    fullListCard.appendChild(makeControlCard(fn));
+    fullListCard.appendChild(makeControlCard(fn, state));
   }
 
   controlsEl.appendChild(fullListCard);
