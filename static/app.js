@@ -42,6 +42,37 @@ function fillTriangle(x0, y0, x1, y1, x2, y2, color) {
   ctx.fill();
 }
 
+const EVA_BACKGROUND = {
+  src: '/static/eva-background.png',
+  opacity: 1,
+  heightRatio: 0.96,
+  xShift: 0,
+  yShift: 0,
+};
+
+const evaBackgroundImage = new Image();
+evaBackgroundImage.src = EVA_BACKGROUND.src;
+
+evaBackgroundImage.onload = () => {
+  // Redraw will happen on the next websocket update.
+};
+
+function drawBackground(state) {
+  if (!evaBackgroundImage.complete || !evaBackgroundImage.naturalWidth || !evaBackgroundImage.naturalHeight) {
+    return;
+  }
+
+  const bgH = Math.max(1, state.height * EVA_BACKGROUND.heightRatio);
+  const bgW = bgH * (evaBackgroundImage.naturalWidth / evaBackgroundImage.naturalHeight);
+  const bgX = ((state.width - bgW) / 2) + EVA_BACKGROUND.xShift;
+  const bgY = ((state.height - bgH) / 2) + EVA_BACKGROUND.yShift;
+
+  ctx.save();
+  ctx.globalAlpha = EVA_BACKGROUND.opacity;
+  ctx.drawImage(evaBackgroundImage, bgX, bgY, bgW, bgH);
+  ctx.restore();
+}
+
 function draw(state) {
   const scaleX = canvas.width / state.width;
   const scaleY = canvas.height / state.height;
@@ -57,6 +88,7 @@ function draw(state) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.translate(ox, oy);
   ctx.scale(scale, scale);
+  drawBackground(state);
 
   const areaX = state.movement_area_x ?? 0;
   const areaY = state.movement_area_y ?? 0;
