@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from random import randint
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 ROBOEYES_DEFAULT = 0
@@ -47,8 +47,8 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "group": "core",
         "description": "Reinitialize the engine.",
         "params": [
-            {"name": "w", "type": "int", "default": 128},
-            {"name": "h", "type": "int", "default": 64},
+            {"name": "w", "type": "int", "default": 1024},
+            {"name": "h", "type": "int", "default": 700},
             {"name": "fps", "type": "int", "default": 50},
         ],
     },
@@ -57,8 +57,8 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "label": "set_width",
         "group": "geometry",
         "params": [
-            {"name": "left", "type": "int", "default": 36},
-            {"name": "right", "type": "int", "default": 36},
+            {"name": "left", "type": "int", "default": 30},
+            {"name": "right", "type": "int", "default": 30},
         ],
     },
     {
@@ -66,8 +66,8 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "label": "set_height",
         "group": "geometry",
         "params": [
-            {"name": "left", "type": "int", "default": 36},
-            {"name": "right", "type": "int", "default": 36},
+            {"name": "left", "type": "int", "default": 30},
+            {"name": "right", "type": "int", "default": 30},
         ],
     },
     {
@@ -83,7 +83,7 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "name": "set_space_between",
         "label": "set_space_between",
         "group": "geometry",
-        "params": [{"name": "space", "type": "int", "default": 10}],
+        "params": [{"name": "space", "type": "int", "default": 20}],
     },
     {
         "name": "set_head_area",
@@ -99,10 +99,12 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "name": "set_movement_area",
         "label": "set_movement_area",
         "group": "geometry",
-        "description": "Limit the eye movement to a centered rectangle inside the screen.",
+        "description": "Limit the eye movement to a rectangle inside the screen. x/y can be used to move it manually.",
         "params": [
-            {"name": "width", "type": "int", "default": 128},
-            {"name": "height", "type": "int", "default": 64},
+            {"name": "width", "type": "int", "default": 100},
+            {"name": "height", "type": "int", "default": 80},
+            {"name": "x", "type": "int", "default": 460},
+            {"name": "y", "type": "int", "default": 150},
         ],
     },
     {
@@ -112,7 +114,7 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "description": "Change the visible movement-area rectangle thickness and visibility. Color follows the head style.",
         "params": [
             {"name": "thickness", "type": "int", "default": 1},
-            {"name": "visible", "type": "bool", "default": True},
+            {"name": "visible", "type": "bool", "default": False},
         ],
     },
     {
@@ -123,7 +125,7 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "params": [
             {"name": "color", "type": "color", "default": "#00ff00"},
             {"name": "thickness", "type": "int", "default": 1},
-            {"name": "visible", "type": "bool", "default": True},
+            {"name": "visible", "type": "bool", "default": False},
         ],
     },
     {
@@ -133,7 +135,7 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "description": "Change the visible mouth-space rectangle thickness and visibility. Color follows the head style.",
         "params": [
             {"name": "thickness", "type": "int", "default": 1},
-            {"name": "visible", "type": "bool", "default": True},
+            {"name": "visible", "type": "bool", "default": False},
         ],
     },
     {
@@ -143,7 +145,7 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "description": "Change the visible nose rectangle thickness and visibility. Color follows the head style.",
         "params": [
             {"name": "thickness", "type": "int", "default": 1},
-            {"name": "visible", "type": "bool", "default": True},
+            {"name": "visible", "type": "bool", "default": False},
         ],
     },
     {
@@ -356,18 +358,18 @@ class RoboEyes:
     height: int
     fps: int
 
-    eyeL_w_def: int = 36
-    eyeR_w_def: int = 36
-    eyeL_h_def: int = 36
-    eyeR_h_def: int = 36
-    eyeL_w: int = 36
-    eyeR_w: int = 36
+    eyeL_w_def: int = 30
+    eyeR_w_def: int = 30
+    eyeL_h_def: int = 30
+    eyeR_h_def: int = 30
+    eyeL_w: int = 30
+    eyeR_w: int = 30
     eyeL_h: int = 1
     eyeR_h: int = 1
-    eyeL_w_next: int = 36
-    eyeR_w_next: int = 36
-    eyeL_h_next: int = 36
-    eyeR_h_next: int = 36
+    eyeL_w_next: int = 30
+    eyeR_w_next: int = 30
+    eyeL_h_next: int = 30
+    eyeR_h_next: int = 30
     eyeL_r: int = 8
     eyeR_r: int = 8
     eyeL_r_next: int = 8
@@ -428,7 +430,7 @@ class RoboEyes:
     head_area_default_h: int = 50
     head_area_default_color: str = "#00ff00"
     head_area_default_thickness: int = 1
-    head_area_default_visible: bool = True
+    head_area_default_visible: bool = False
     nose_area_w: int = 2
     nose_area_h: int = 2
     nose_area_x: int = 0
@@ -440,7 +442,7 @@ class RoboEyes:
     nose_area_default_h: int = 2
     nose_area_default_color: str = "#00ff00"
     nose_area_default_thickness: int = 1
-    nose_area_default_visible: bool = True
+    nose_area_default_visible: bool = False
     mouth_space_w: int = 32
     mouth_space_h: int = 6
     mouth_space_x: int = 0
@@ -452,19 +454,21 @@ class RoboEyes:
     mouth_space_default_h: int = 6
     mouth_space_default_color: str = "#00ff00"
     mouth_space_default_thickness: int = 1
-    mouth_space_default_visible: bool = True
-    movement_area_w: int = 128
-    movement_area_h: int = 64
-    movement_area_x: int = 0
-    movement_area_y: int = 0
+    mouth_space_default_visible: bool = False
+    movement_area_w: int = 100
+    movement_area_h: int = 80
+    movement_area_x: int = 460
+    movement_area_y: int = 150
     movement_area_color: str = "#00ff00"
     movement_area_thickness: int = 1
     movement_area_visible: bool = True
-    movement_area_default_w: int = 36
-    movement_area_default_h: int = 20
+    movement_area_default_w: int = 300
+    movement_area_default_h: int = 100
+    movement_area_default_x: int = 350
+    movement_area_default_y: int = 480
     movement_area_default_color: str = "#00ff00"
     movement_area_default_thickness: int = 1
-    movement_area_default_visible: bool = True
+    movement_area_default_visible: bool = False
 
     def __post_init__(self) -> None:
         self.begin(self.width, self.height, self.fps)
@@ -474,31 +478,36 @@ class RoboEyes:
         self.height = h
         self.fps = fps
 
-        self.eyeL_w_def = 10
-        self.eyeR_w_def = 10
-        self.eyeL_h_def = 12
-        self.eyeR_h_def = 12
+        self.eyeL_w_def = 70
+        self.eyeR_w_def = 70
+        self.eyeL_h_def = 50
+        self.eyeR_h_def = 50
 
-        self.eyeL_w = 10
-        self.eyeR_w = 10
-        self.eyeL_h = 12
-        self.eyeR_h = 12
+        self.eyeL_w = 70
+        self.eyeR_w = 70
+        self.eyeL_h = 50
+        self.eyeR_h = 50
 
-        self.eyeL_w_next = 10
-        self.eyeR_w_next = 10
-        self.eyeL_h_next = 12
-        self.eyeR_h_next = 12
+        self.eyeL_w_next = 70
+        self.eyeR_w_next = 70
+        self.eyeL_h_next = 50
+        self.eyeR_h_next = 50
 
         self.eyeL_r = 8
         self.eyeR_r = 8
         self.eyeL_r_next = 8
         self.eyeR_r_next = 8
 
-        self.space_def = 3
-        self.space = 3
-        self.space_next = 3
+        self.space_def = 40
+        self.space = 40
+        self.space_next = 40
         self.eye_color = "#ffffff"
-        self.set_movement_area(self.movement_area_default_w, self.movement_area_default_h)
+        self.set_movement_area(
+            self.movement_area_default_w,
+            self.movement_area_default_h,
+            self.movement_area_default_x,
+            self.movement_area_default_y,
+        )
         self.set_head_area(self.head_area_default_w, self.head_area_default_h)
         self.set_head_area_style(self.head_area_default_color, self.head_area_default_thickness, self.head_area_default_visible)
         self.set_movement_area_style(self.movement_area_default_thickness, self.movement_area_default_visible)
@@ -626,7 +635,7 @@ class RoboEyes:
         self.mouth_space_thickness = max(1, thickness)
         self.mouth_space_visible = visible
 
-    def set_movement_area_style(self, thickness: int, visible: bool = True) -> None:
+    def set_movement_area_style(self, thickness: int, visible: bool = False) -> None:
         self.movement_area_thickness = max(1, thickness)
         self.movement_area_visible = visible
 
@@ -642,13 +651,17 @@ class RoboEyes:
         self.nose_area_default_h = self.nose_area_h
         self._sync_head_layout()
 
-    def set_movement_area(self, width: int, height: int) -> None:
+    def set_movement_area(self, width: int, height: int, x: Optional[int] = None, y: Optional[int] = None) -> None:
         min_width = self.eyeL_w_def + self.space_def + self.eyeR_w_def
         min_height = max(self.eyeL_h_def, self.eyeR_h_def)
         self.movement_area_w = min(self.width, max(min_width, width))
         self.movement_area_h = min(self.height, max(min_height, height))
-        self.movement_area_x = max(0, (self.width - self.movement_area_w) // 2)
-        self.movement_area_y = max(0, (self.height - self.movement_area_h) // 2 + self._eye_block_offset_y())
+        default_x = max(0, (self.width - self.movement_area_w) // 2)
+        default_y = max(0, (self.height - self.movement_area_h) // 2 + self._eye_block_offset_y())
+        max_x = max(0, self.width - self.movement_area_w)
+        max_y = max(0, self.height - self.movement_area_h)
+        self.movement_area_x = max(0, min(max_x, default_x if x is None else x))
+        self.movement_area_y = max(0, min(max_y, default_y if y is None else y))
         origin_x, origin_y = self._movement_origin()
         max_x = origin_x + self._constraint_x()
         max_y = origin_y + self._constraint_y()

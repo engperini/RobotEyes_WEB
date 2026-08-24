@@ -1,6 +1,8 @@
 import asyncio
+import base64
 import json
 import os
+from io import BytesIO
 from typing import Any, Dict, Set
 
 import uvicorn
@@ -8,6 +10,7 @@ from fastapi import Body, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from PIL import Image
 
 from web.engine import (
     ENGINE_CONSTANTS,
@@ -29,7 +32,7 @@ app = FastAPI(title="RobotEyes WEB")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
-engine = RoboEyes(width=128, height=64, fps=50)
+engine = RoboEyes(width=1024, height=700, fps=50)
 clients: Set[WebSocket] = set()
 clients_lock = asyncio.Lock()
 state_lock = asyncio.Lock()
@@ -118,6 +121,24 @@ async def api_call(payload: Dict[str, Any] = Body(...)):
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
     return {"ok": True, "result": result, "state": engine.snapshot()}
+
+
+@app.post("/api/background")
+async def api_background(payload: Dict[str, Any] = Body(...)):
+    data_url = payload.get("dataUrl")
+    if not isinstance(data_url, str) or not data_url.startswith("data:") or "," not in data_url:
+        return {"ok": False, "error": "Missing dataUrl"}
+
+    try:
+        _, encoded = data_url.split(",", 1)
+        raw = base64.b64decode(encoded)
+        image = Image.open(BytesIO(raw))
+        image = image.convert("RGBA")
+        target_path = os.path.join(STATIC_DIR, "eva-background.png")
+        image.save(target_path, format="PNG")
+        return {"ok": True, "path": "/static/eva-background.png", "size": image.size}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 @app.websocket("/ws")

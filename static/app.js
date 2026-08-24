@@ -45,17 +45,25 @@ function fillTriangle(x0, y0, x1, y1, x2, y2, color) {
 const EVA_BACKGROUND = {
   src: '/static/eva-background.png',
   opacity: 1,
-  heightRatio: 0.96,
-  xShift: 0,
-  yShift: 0,
+  heightRatio: 0.70,
+  xShift: -3,
+  yShift: 3,
 };
 
-const evaBackgroundImage = new Image();
-evaBackgroundImage.src = EVA_BACKGROUND.src;
+let evaBackgroundImage = new Image();
+let lastState = null;
 
-evaBackgroundImage.onload = () => {
-  // Redraw will happen on the next websocket update.
-};
+function loadBackgroundImage() {
+  evaBackgroundImage = new Image();
+  evaBackgroundImage.onload = () => {
+    if (lastState) {
+      draw(lastState);
+    }
+  };
+  evaBackgroundImage.src = `${EVA_BACKGROUND.src}?v=${Date.now()}`;
+}
+
+loadBackgroundImage();
 
 function drawBackground(state) {
   if (!evaBackgroundImage.complete || !evaBackgroundImage.naturalWidth || !evaBackgroundImage.naturalHeight) {
@@ -74,6 +82,12 @@ function drawBackground(state) {
 }
 
 function draw(state) {
+  if (canvas.width !== state.width || canvas.height !== state.height) {
+    canvas.width = state.width;
+    canvas.height = state.height;
+    canvas.style.aspectRatio = `${state.width} / ${state.height}`;
+  }
+
   const scaleX = canvas.width / state.width;
   const scaleY = canvas.height / state.height;
   const scale = Math.min(scaleX, scaleY);
@@ -222,6 +236,7 @@ function draw(state) {
 }
 
 function updateStatePanel(state) {
+  lastState = state;
   if (stateEl) {
     stateEl.textContent = JSON.stringify(state, null, 2);
   }
@@ -329,6 +344,8 @@ function currentValueForField(fnName, param, state) {
     set_movement_area: {
       width: state.movement_area_w,
       height: state.movement_area_h,
+      x: state.movement_area_x,
+      y: state.movement_area_y,
     },
     set_nose_area: {
       width: state.nose_area_w,
@@ -438,6 +455,98 @@ async function callFunction(name, args = [], kwargs = {}) {
   return data;
 }
 
+function makeBackgroundConfigCard() {
+  const card = document.createElement('div');
+  card.className = 'control-card';
+
+  const title = document.createElement('h4');
+  title.textContent = 'background image';
+  card.appendChild(title);
+
+  const desc = document.createElement('p');
+  desc.textContent = 'Send a PNG/WebP/JPG to replace /static/eva-background.png. PNG with transparency is recommended.';
+  card.appendChild(desc);
+
+  const form = document.createElement('div');
+  form.className = 'control-form';
+
+  const fileRow = document.createElement('div');
+  fileRow.className = 'field-row';
+  const fileLabel = document.createElement('label');
+  fileLabel.textContent = 'Image file';
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/*';
+  fileRow.appendChild(fileLabel);
+  fileRow.appendChild(fileInput);
+
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  hint.textContent = 'Tip: use a larger PNG if you want sharper results when the image is scaled down.';
+
+  const actions = document.createElement('div');
+  actions.className = 'inline-actions';
+  const uploadBtn = document.createElement('button');
+  uploadBtn.type = 'button';
+  uploadBtn.textContent = 'Save as background';
+  const refreshBtn = document.createElement('button');
+  refreshBtn.type = 'button';
+  refreshBtn.className = 'secondary';
+  refreshBtn.textContent = 'Reload current background';
+  actions.appendChild(uploadBtn);
+  actions.appendChild(refreshBtn);
+
+  const info = document.createElement('div');
+  info.className = 'hint';
+  info.textContent = 'Current file: /static/eva-background.png';
+
+  const readAsDataUrl = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
+
+  uploadBtn.addEventListener('click', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      setText(statusEl, 'select an image first');
+      return;
+    }
+    try {
+      setText(statusEl, 'uploading background...');
+      const dataUrl = await readAsDataUrl(file);
+      const response = await fetch('/api/background', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl }),
+      });
+      const result = await response.json();
+      if (!result.ok) {
+        throw new Error(result.error || 'background upload failed');
+      }
+      setText(statusEl, 'background saved');
+      info.textContent = `Current file: ${result.path} · ${result.size[0]}x${result.size[1]}`;
+      loadBackgroundImage();
+    } catch (error) {
+      console.error(error);
+      setText(statusEl, 'error');
+    }
+  });
+
+  refreshBtn.addEventListener('click', () => {
+    loadBackgroundImage();
+    setText(statusEl, 'background reloaded');
+  });
+
+  form.appendChild(fileRow);
+  form.appendChild(hint);
+  form.appendChild(actions);
+  form.appendChild(info);
+  card.appendChild(form);
+  return card;
+}
+
 function makeControlCard(fn, state) {
   const card = document.createElement('div');
   card.className = 'control-card';
@@ -493,6 +602,10 @@ function renderControls(meta) {
       groups.set(group, []);
     }
     groups.get(group).push(fn);
+  }
+
+  if (location.pathname === '/config') {
+    controlsEl.appendChild(makeBackgroundConfigCard());
   }
 
   for (const [group, functions] of groups.entries()) {
