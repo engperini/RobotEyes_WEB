@@ -66,8 +66,8 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "label": "set_height",
         "group": "geometry",
         "params": [
-            {"name": "left", "type": "int", "default": 30},
-            {"name": "right", "type": "int", "default": 30},
+            {"name": "left", "type": "int", "default": 49},
+            {"name": "right", "type": "int", "default": 49},
         ],
     },
     {
@@ -103,7 +103,7 @@ ENGINE_FUNCTIONS: List[Dict[str, Any]] = [
         "params": [
             {"name": "width", "type": "int", "default": 100},
             {"name": "height", "type": "int", "default": 80},
-            {"name": "x", "type": "int", "default": 460},
+            {"name": "x", "type": "int", "default": 455},
             {"name": "y", "type": "int", "default": 150},
         ],
     },
@@ -360,16 +360,16 @@ class RoboEyes:
 
     eyeL_w_def: int = 30
     eyeR_w_def: int = 30
-    eyeL_h_def: int = 30
-    eyeR_h_def: int = 30
+    eyeL_h_def: int = 49
+    eyeR_h_def: int = 49
     eyeL_w: int = 30
     eyeR_w: int = 30
     eyeL_h: int = 1
     eyeR_h: int = 1
     eyeL_w_next: int = 30
     eyeR_w_next: int = 30
-    eyeL_h_next: int = 30
-    eyeR_h_next: int = 30
+    eyeL_h_next: int = 49
+    eyeR_h_next: int = 49
     eyeL_r: int = 8
     eyeR_r: int = 8
     eyeL_r_next: int = 8
@@ -457,15 +457,15 @@ class RoboEyes:
     mouth_space_default_visible: bool = False
     movement_area_w: int = 100
     movement_area_h: int = 80
-    movement_area_x: int = 460
+    movement_area_x: int = 455
     movement_area_y: int = 150
     movement_area_color: str = "#00ff00"
     movement_area_thickness: int = 1
     movement_area_visible: bool = True
-    movement_area_default_w: int = 300
-    movement_area_default_h: int = 100
-    movement_area_default_x: int = 350
-    movement_area_default_y: int = 480
+    movement_area_default_w: int = 100
+    movement_area_default_h: int = 80
+    movement_area_default_x: int = 455
+    movement_area_default_y: int = 150
     movement_area_default_color: str = "#00ff00"
     movement_area_default_thickness: int = 1
     movement_area_default_visible: bool = False
@@ -478,29 +478,29 @@ class RoboEyes:
         self.height = h
         self.fps = fps
 
-        self.eyeL_w_def = 70
-        self.eyeR_w_def = 70
-        self.eyeL_h_def = 50
-        self.eyeR_h_def = 50
+        self.eyeL_w_def = 30
+        self.eyeR_w_def = 30
+        self.eyeL_h_def = 49
+        self.eyeR_h_def = 49
 
-        self.eyeL_w = 70
-        self.eyeR_w = 70
-        self.eyeL_h = 50
-        self.eyeR_h = 50
+        self.eyeL_w = 30
+        self.eyeR_w = 30
+        self.eyeL_h = 49
+        self.eyeR_h = 49
 
-        self.eyeL_w_next = 70
-        self.eyeR_w_next = 70
-        self.eyeL_h_next = 50
-        self.eyeR_h_next = 50
+        self.eyeL_w_next = 30
+        self.eyeR_w_next = 30
+        self.eyeL_h_next = 49
+        self.eyeR_h_next = 49
 
         self.eyeL_r = 8
         self.eyeR_r = 8
         self.eyeL_r_next = 8
         self.eyeR_r_next = 8
 
-        self.space_def = 40
-        self.space = 40
-        self.space_next = 40
+        self.space_def = 20
+        self.space = 20
+        self.space_next = 20
         self.eye_color = "#ffffff"
         self.set_movement_area(
             self.movement_area_default_w,
