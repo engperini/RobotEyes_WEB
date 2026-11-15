@@ -149,6 +149,7 @@ open_browser() {
     --disable-infobars \
     --disable-session-crashed-bubble \
     --incognito \
+    --password-store=basic \
     "$URL" &
   BROWSER_PID=$!
   wait "$BROWSER_PID"
