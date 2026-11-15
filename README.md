@@ -18,6 +18,7 @@ If you need the standalone ESP32/OLED firmware instead, use `RobotEyes_ESP-IDF`.
 - keeps the eye state updated in real time
 - exposes the same eye commands through an API
 - can auto-start on login in kiosk mode
+- lets you choose what the Pi screen shows (the eyes, a Home Assistant dashboard, or nothing) and switch it on demand
 
 ## Main pages
 
@@ -30,18 +31,19 @@ If you need the standalone ESP32/OLED firmware instead, use `RobotEyes_ESP-IDF`.
 
 ## Quick start
 
-If you just want to run the project after cloning:
+On a Raspberry Pi with the desktop (Raspberry Pi OS Bookworm/Trixie, Wayland or X11):
 
 ```bash
+sudo apt install -y python3-venv chromium
+git clone https://github.com/engperini/RobotEyes_WEB.git
 cd RobotEyes_WEB
-./start.sh
+./start.sh --install   # once: server as a user service + kiosk at every login
+./start.sh             # show the saved kiosk choice right now
 ```
 
-That single command will:
-- create the virtual environment if needed
-- install dependencies
-- start the backend
-- open Chromium in fullscreen when a desktop session is available
+`./start.sh` creates the virtual environment the first time (and again only when
+`requirements.txt` changes), starts the backend if it is not running, and puts the
+saved kiosk choice on the screen.
 
 If you are connecting from another machine on the same network, open:
 
@@ -55,6 +57,77 @@ To open the configuration page:
 http://<raspberry-pi-ip>:8000/config
 ```
 
+## Kiosk display: eyes, Home Assistant or nothing
+
+The screen can show one of three targets:
+
+| target | what the screen shows |
+|---|---|
+| `roboteyes` | the eyes (`http://127.0.0.1:8000/`) |
+| `homeassistant` | any URL, usually a Home Assistant dashboard |
+| `off` | no kiosk browser; the normal desktop |
+
+There are two separate things:
+- **At startup**: saved choice used at every boot/login.
+- **Show now**: switches the screen immediately, without changing the startup choice.
+
+### From the config page
+
+Open `http://<raspberry-pi-ip>:8000/config` and use the **kiosk display** card:
+buttons to show each target now, plus the startup choice and the Home Assistant URL
+(for example `http://127.0.0.1:8123/lovelace/0`). Settings are saved in
+`~/.config/roboteyes-web/kiosk.json`.
+
+Each target has its own browser profile in `~/.local/state/roboteyes-web/`, so Home
+Assistant keeps its login: log in once on the Pi screen and it stays logged in.
+
+### From the command line
+
+```bash
+./start.sh --show roboteyes
+./start.sh --show homeassistant
+./start.sh --show off
+```
+
+### From the API
+
+```bash
+curl http://127.0.0.1:8000/api/kiosk                                   # status + settings
+curl -X POST http://127.0.0.1:8000/api/kiosk/show \
+  -H "Content-Type: application/json" -d '{"target":"homeassistant"}'        # switch now
+curl -X POST http://127.0.0.1:8000/api/kiosk/settings \
+  -H "Content-Type: application/json" \
+  -d '{"startup":"roboteyes","homeassistant_url":"http://127.0.0.1:8123/lovelace/0"}'
+```
+
+### From Home Assistant
+
+Add to `configuration.yaml` (Home Assistant on the same Pi; otherwise use the Pi IP):
+
+```yaml
+rest_command:
+  tela_kiosk:
+    url: "http://127.0.0.1:8000/api/kiosk/show"
+    method: POST
+    content_type: "application/json"
+    payload: '{"target": "{{ target }}"}'
+```
+
+Then call it from a script, automation or dashboard button:
+
+```yaml
+action: rest_command.tela_kiosk
+data:
+  target: roboteyes   # or homeassistant / off
+```
+
+### How the switch works
+
+The kiosk browser runs as a transient systemd user unit, `roboteyes-kiosk`. Switching
+stops that unit and starts it again with the new URL, so restarting the RobotEyes server
+never closes the screen. The desktop session is detected automatically (Wayland socket
+in `/run/user/<uid>`, or X11 `:0`).
+
 ## One-time desktop install
 
 If you want the Raspberry Pi to auto-start the backend and open the eyes on login:
@@ -65,8 +138,8 @@ cd RobotEyes_WEB
 ```
 
 This creates:
-- a user systemd service for the backend
-- a desktop autostart entry that opens the kiosk view
+- a user systemd service for the backend (and enables user lingering so it runs at boot)
+- a desktop autostart entry that shows the saved kiosk choice at login
 
 If the browser does not appear immediately after install, log out and log back in, or reboot once.
 
@@ -94,19 +167,16 @@ The browser page uses Canvas 2D and redraws the eyes based on the state received
 
 ### Kiosk mode
 
-When a desktop session exists, `start.sh` tries to open Chromium with:
-- fullscreen
-- kiosk mode
-- no infobars
-- incognito
-
-So when the Pi boots into the desktop, the eyes can fill the screen immediately.
+See [Kiosk display](#kiosk-display-eyes-home-assistant-or-nothing). Chromium runs with
+`--kiosk`, no infobars, `--password-store=basic` (no keyring password prompt) and a
+dedicated profile per target.
 
 ## Project structure
 
-- `start.sh` = one script to run the app or install autostart
+- `start.sh` = one script to run the app, switch the kiosk or install autostart
 - `app.py` = FastAPI server
 - `web/engine.py` = eye engine and command API
+- `web/kiosk.py` = kiosk display manager (what the screen shows)
 - `templates/` = HTML pages
 - `static/` = Canvas renderer, CSS, JS
 - `requirements.txt` = Python dependencies
@@ -347,17 +417,26 @@ The desktop autostart opens the fullscreen browser view.
 ## Disable autostart
 
 ```bash
-systemctl --user disable --now roboteyes-web.service
-rm -f ~/.config/autostart/roboteyes-web-kiosk.desktop
+./start.sh --uninstall
 ```
+
+To keep the server but show nothing at boot, set **At startup** to `Nothing (desktop)`
+on the config page instead.
 
 ## Troubleshooting
 
 ### The browser does not open
 
-- confirm Chromium is installed
-- log out and log back in
-- run `./start.sh` manually
+- confirm Chromium is installed: `sudo apt install chromium`
+- check the status: `curl http://127.0.0.1:8000/api/kiosk` (`display_found` must be true;
+  the Pi must be logged in to the desktop)
+- run `./start.sh` manually and read the message it prints
+- see the browser log: `journalctl --user -u roboteyes-kiosk`
+
+### A "keyring password" window appears
+
+Old versions opened Chromium without `--password-store=basic`. Update the repo and run
+`./start.sh` again; you can click Cancel on that window.
 
 ### The server does not respond
 

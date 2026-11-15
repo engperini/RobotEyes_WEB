@@ -455,6 +455,123 @@ async function callFunction(name, args = [], kwargs = {}) {
   return data;
 }
 
+const KIOSK_LABELS = { roboteyes: 'Robot eyes', homeassistant: 'Home Assistant', off: 'Nothing (desktop)' };
+
+async function kioskRequest(path, body) {
+  const options = body === undefined
+    ? {}
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  const response = await fetch(path, options);
+  return response.json();
+}
+
+function makeKioskCard() {
+  const card = document.createElement('div');
+  card.className = 'control-card';
+
+  const title = document.createElement('h4');
+  title.textContent = 'kiosk display';
+  card.appendChild(title);
+
+  const desc = document.createElement('p');
+  desc.textContent = 'Choose what the Pi screen shows in fullscreen. "Show now" switches immediately; "At startup" is saved and used at every boot/login.';
+  card.appendChild(desc);
+
+  const form = document.createElement('div');
+  form.className = 'control-form';
+
+  const nowInfo = document.createElement('div');
+  nowInfo.className = 'hint';
+  nowInfo.textContent = 'Screen now: ...';
+
+  const showRow = document.createElement('div');
+  showRow.className = 'inline-actions';
+  for (const target of ['roboteyes', 'homeassistant', 'off']) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    if (target === 'off') btn.className = 'secondary';
+    btn.textContent = target === 'off' ? 'Close kiosk' : `Show ${KIOSK_LABELS[target]}`;
+    btn.addEventListener('click', async () => {
+      setText(statusEl, 'switching screen...');
+      const result = await kioskRequest('/api/kiosk/show', { target });
+      apply(result);
+      setText(statusEl, result.ok ? `screen: ${KIOSK_LABELS[result.current]}` : `kiosk error: ${result.error}`);
+    });
+    showRow.appendChild(btn);
+  }
+
+  const startupRow = document.createElement('div');
+  startupRow.className = 'field-row';
+  const startupLabel = document.createElement('label');
+  startupLabel.textContent = 'At startup';
+  const startupSelect = document.createElement('select');
+  for (const target of ['roboteyes', 'homeassistant', 'off']) {
+    const option = document.createElement('option');
+    option.value = target;
+    option.textContent = KIOSK_LABELS[target];
+    startupSelect.appendChild(option);
+  }
+  startupRow.appendChild(startupLabel);
+  startupRow.appendChild(startupSelect);
+
+  const urlRow = document.createElement('div');
+  urlRow.className = 'field-row';
+  const urlLabel = document.createElement('label');
+  urlLabel.textContent = 'Home Assistant URL';
+  const urlInput = document.createElement('input');
+  urlInput.type = 'url';
+  urlInput.placeholder = 'http://127.0.0.1:8123/lovelace/0';
+  urlRow.appendChild(urlLabel);
+  urlRow.appendChild(urlInput);
+
+  const saveRow = document.createElement('div');
+  saveRow.className = 'inline-actions';
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.textContent = 'Save kiosk settings';
+  saveRow.appendChild(saveBtn);
+
+  const tip = document.createElement('div');
+  tip.className = 'hint';
+  tip.textContent = 'Home Assistant keeps its own browser profile: log in once on the Pi screen and it stays logged in. Tip: add ?kiosk to the URL if you use the kiosk-mode HACS card.';
+
+  function apply(result) {
+    if (!result) return;
+    const current = result.current || 'off';
+    nowInfo.textContent = `Screen now: ${KIOSK_LABELS[current] || current}` +
+      (result.display_found === false ? ' · no desktop session found' : '') +
+      (result.browser ? '' : ' · Chromium not installed');
+    if (result.settings) {
+      startupSelect.value = result.settings.startup;
+      urlInput.value = result.settings.homeassistant_url;
+    }
+  }
+
+  saveBtn.addEventListener('click', async () => {
+    setText(statusEl, 'saving kiosk settings...');
+    const result = await kioskRequest('/api/kiosk/settings', {
+      startup: startupSelect.value,
+      homeassistant_url: urlInput.value,
+    });
+    apply(result);
+    setText(statusEl, result.ok ? 'kiosk settings saved' : `kiosk error: ${result.error}`);
+  });
+
+  form.appendChild(nowInfo);
+  form.appendChild(showRow);
+  form.appendChild(startupRow);
+  form.appendChild(urlRow);
+  form.appendChild(saveRow);
+  form.appendChild(tip);
+  card.appendChild(form);
+
+  kioskRequest('/api/kiosk').then(apply).catch((error) => {
+    console.error(error);
+    nowInfo.textContent = 'Screen now: unknown (API error)';
+  });
+  return card;
+}
+
 function makeBackgroundConfigCard() {
   const card = document.createElement('div');
   card.className = 'control-card';
@@ -605,6 +722,7 @@ function renderControls(meta) {
   }
 
   if (location.pathname === '/config') {
+    controlsEl.appendChild(makeKioskCard());
     controlsEl.appendChild(makeBackgroundConfigCard());
   }
 

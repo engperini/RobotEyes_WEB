@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from PIL import Image
 
+from web import kiosk
 from web.engine import (
     ENGINE_CONSTANTS,
     ENGINE_FUNCTIONS,
@@ -24,6 +25,7 @@ from web.engine import (
 )
 
 
+PORT = int(os.getenv("PORT", "8000"))
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(APP_DIR, "templates")
 STATIC_DIR = os.path.join(APP_DIR, "static")
@@ -141,6 +143,45 @@ async def api_background(payload: Dict[str, Any] = Body(...)):
         return {"ok": False, "error": str(exc)}
 
 
+# ---- Kiosk display (what the Pi screen shows) ----------------------------------
+
+def _kiosk_error(exc: Exception) -> Dict[str, Any]:
+    return {"ok": False, "error": str(exc), **kiosk.status()}
+
+
+@app.get("/api/kiosk")
+async def api_kiosk_status():
+    return {"ok": True, **await asyncio.to_thread(kiosk.status)}
+
+
+@app.post("/api/kiosk/show")
+async def api_kiosk_show(payload: Dict[str, Any] = Body(...)):
+    """Show a target on the screen now: roboteyes | homeassistant | off."""
+    try:
+        return {"ok": True, **await asyncio.to_thread(kiosk.show, str(payload.get("target", "")), PORT)}
+    except Exception as exc:
+        return _kiosk_error(exc)
+
+
+@app.post("/api/kiosk/startup")
+async def api_kiosk_startup():
+    """Show whatever is saved as the startup choice (called at desktop login)."""
+    try:
+        return {"ok": True, **await asyncio.to_thread(kiosk.show_startup, PORT)}
+    except Exception as exc:
+        return _kiosk_error(exc)
+
+
+@app.post("/api/kiosk/settings")
+async def api_kiosk_settings(payload: Dict[str, Any] = Body(...)):
+    """Save the startup choice and/or the URLs."""
+    try:
+        await asyncio.to_thread(kiosk.save_settings, payload)
+        return {"ok": True, **await asyncio.to_thread(kiosk.status)}
+    except Exception as exc:
+        return _kiosk_error(exc)
+
+
 @app.websocket("/ws")
 async def ws_endpoint(websocket: WebSocket):
     await websocket.accept()
@@ -158,4 +199,4 @@ async def ws_endpoint(websocket: WebSocket):
 
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")), reload=False)
+    uvicorn.run("app:app", host="0.0.0.0", port=PORT, reload=False)
